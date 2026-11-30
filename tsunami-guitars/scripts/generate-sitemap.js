@@ -18,14 +18,14 @@ const xmlEscape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, 
 const htmlEscape = (value) => String(value == null ? "" : value)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const imageUrl = (image) => baseUrl + "/images/" + String(image).split("/").map(encodeURIComponent).join("/");
+const imageUrl = (image) => { const value = String(image || "").trim(); if (/^https?:\/\//i.test(value)) return value; return baseUrl + "/images/" + value.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/"); };
 const pageUrl = (guitar) => baseUrl + "/guitars/" + encodeURIComponent(guitar.id) + "/";
 
 function productSchema(guitar) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
-    "name": guitar.year + " " + guitar.brand + " " + guitar.model,
+    "name": [guitar.year, guitar.brand, guitar.model].filter(Boolean).join(" "),
     "description": guitar.description,
     "image": (guitar.images || []).map(imageUrl),
     "sku": guitar.id,
@@ -60,7 +60,7 @@ function staticProductContent(guitar) {
   const status = guitar.status === "available" ? "Available" : "Sold";
   const price = guitar.status === "available" ? guitar.price : "Sold";
   const image = firstImage
-    ? '<div class="gallery"><div class="main-wrap" style="cursor:default"><img src="' + htmlEscape(firstImage) + '" alt="' + htmlEscape(guitar.title) + ' — ' + htmlEscape(guitar.subtitle) + '" loading="eager"></div></div>'
+    ? '<div class="gallery"><div class="main-wrap" style="cursor:default"><img src="' + htmlEscape(firstImage) + '" alt="' + htmlEscape(guitar.image_alt || [guitar.title, guitar.subtitle].filter(Boolean).join(" — ")) + '" loading="eager"></div></div>'
     : "";
   const specs = (guitar.specs || []).map((spec) =>
     '<div class="spec-row"><span class="spec-key">' + htmlEscape(spec[0]) + '</span><span class="spec-val">' + htmlEscape(spec[1]) + '</span></div>'
@@ -94,6 +94,34 @@ function renderProductPage(guitar) {
   return html;
 }
 
+
+function injectCollectionSchema(fileName, pathName, name, items) {
+  const file = path.join(siteRoot, fileName);
+  if (!fs.existsSync(file)) return;
+  let html = fs.readFileSync(file, "utf8");
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": baseUrl + pathName,
+    "name": name,
+    "mainEntity": {
+      "@type": "ItemList",
+      "numberOfItems": items.length,
+      "itemListElement": items.map((guitar, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "name": guitar.title,
+        "url": pageUrl(guitar)
+      }))
+    }
+  };
+  const tag = '<script id="guitar-collection-jsonld" type="application/ld+json">' +
+    JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
+  html = html.replace(/<script id="guitar-collection-jsonld"[\s\S]*?<\/script>\s*/g, "");
+  html = html.replace("</head>", tag + "\n</head>");
+  fs.writeFileSync(file, html);
+}
+
 for (const guitar of products) {
   const pageDirectory = path.join(siteRoot, "guitars", encodeURIComponent(guitar.id));
   fs.mkdirSync(pageDirectory, { recursive: true });
@@ -108,3 +136,5 @@ const sitemap = [
   ''
 ].join("\n");
 fs.writeFileSync(path.join(siteRoot, "sitemap.xml"), sitemap);
+injectCollectionSchema("inventory.html", "/inventory", "Japanese Guitar Inventory", catalog.guitars.filter((g) => g.status === "available"));
+injectCollectionSchema("sold.html", "/sold", "Previously Sold Guitars", catalog.guitars.filter((g) => g.status === "sold"));

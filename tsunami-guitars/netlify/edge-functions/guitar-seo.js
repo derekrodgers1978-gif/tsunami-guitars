@@ -31,6 +31,7 @@ export default async (request, context) => {
   });
   const product = {
     "@context": "https://schema.org", "@type": "Product",
+    category: "Musical Instruments > Guitars",
     name: guitar.title, description: guitar.description || description,
     image: imageUrls, sku: guitar.id, url: canonical,
     brand: { "@type": "Brand", name: guitar.brand },
@@ -38,6 +39,7 @@ export default async (request, context) => {
       offers: { "@type": "Offer", url: canonical, priceCurrency: "CAD",
         price: String(guitar.price_num), availability: "https://schema.org/InStock",
         itemCondition: "https://schema.org/UsedCondition",
+        shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "CAD" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "CA" } },
         seller: { "@type": "Organization", name: "Tsunami Guitars", url: origin } }
     } : {})
   };
@@ -51,12 +53,13 @@ export default async (request, context) => {
   setMeta("og-title", title);
   setMeta("og-desc", description);
   setMeta("og-image", imageUrls[0] || "");
+  setMeta("og-image-alt", guitar.image_alt || [guitar.title, guitar.subtitle].filter(Boolean).join(" — "));
   html = html.replace(/(<link rel="canonical" id="canonical" href=")[^"]*(")/, (_, a, b) => a + esc(canonical) + b);
   const jsonLd = JSON.stringify(product).replace(/</g, "\\u003c");
   html = html.replace("</head>", '<script id="product-jsonld" type="application/ld+json">' + jsonLd + '</script>\n</head>');
   const specs = (guitar.specs || []).map((pair) => '<dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd>').join("");
   const content = '<article class="guitar-page" aria-label="Guitar details">' +
-    '<div><img style="width:100%;height:auto;object-fit:contain" src="' + esc(imageUrls[0] || "") + '" alt="' + esc(guitar.title) + '"></div>' +
+    '<div><img style="width:100%;height:auto;object-fit:contain" src="' + esc(imageUrls[0] || "") + '" alt="' + esc(guitar.image_alt || [guitar.title, guitar.subtitle].filter(Boolean).join(" — ")) + '"></div>' +
     '<div class="info"><h1 class="guitar-title">' + esc(guitar.title) + '</h1>' +
     '<p class="description">' + esc(guitar.description || description) + '</p>' +
     '<dl class="specs">' + specs + '</dl>' +
