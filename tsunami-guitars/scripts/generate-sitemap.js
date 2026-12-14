@@ -12,6 +12,20 @@ const corePages = [
   "/blog/are-japanese-guitars-going-up-in-value/"
 ];
 const products = catalog.guitars.filter((guitar) => guitar.status === "available" || guitar.status === "sold");
+// Reject broken internal guitar links and duplicate IDs before publishing.
+const productIds = new Set();
+for (const guitar of products) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(guitar.id) || productIds.has(guitar.id)) {
+    throw new Error("Invalid or duplicate guitar ID: " + guitar.id);
+  }
+  productIds.add(guitar.id);
+}
+for (const fileName of ["sold.html", "inventory.html", "index.html"]) {
+  const html = fs.readFileSync(path.join(siteRoot, fileName), "utf8");
+  for (const match of html.matchAll(/(?:["']\/?guitars\/|["']\/?guitar\.html\?id=)([a-z0-9-]+)(?:\/|["'])/g)) {
+    if (!productIds.has(match[1])) throw new Error(fileName + " links to missing guitar: " + match[1]);
+  }
+}
 const guitarPages = products.map((guitar) => "/guitars/" + encodeURIComponent(guitar.id) + "/");
 const urls = [...new Set([...corePages, ...guitarPages])];
 const xmlEscape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
