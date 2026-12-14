@@ -1271,20 +1271,22 @@ document.addEventListener('keydown', function(e) {
       </div>
     </div>
     <div>
-      <form class="contact-form" action="mailto:tsunamiguitarshop@gmail.com" method="get" enctype="text/plain">
+      <form class="contact-form" name="customer-inquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+        <input type="hidden" name="form-name" value="customer-inquiry">
+        <p hidden><label>Leave blank <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
         <div class="form-row">
           <div class="form-group">
             <label for="name">Name</label>
-            <input type="text" id="name" name="name" placeholder="Your name">
+            <input type="text" id="name" name="name" required maxlength="120" autocomplete="name" placeholder="Your name">
           </div>
           <div class="form-group">
             <label for="email">Email</label>
-            <input type="email" id="email" name="email" placeholder="your@email.com">
+            <input type="email" id="email" name="email" required maxlength="254" autocomplete="email" placeholder="your@email.com">
           </div>
         </div>
         <div class="form-group">
           <label for="subject">Subject</label>
-          <select id="subject" name="subject">
+          <select id="subject" name="subject" required>
             <option value="">Select a topic...</option>
             <option value="Guitar Inquiry">Guitar Inquiry</option>
             <option value="Merch Order">Merch Order</option>
@@ -1294,7 +1296,7 @@ document.addEventListener('keydown', function(e) {
         </div>
         <div class="form-group">
           <label for="message">Message</label>
-          <textarea id="message" name="body" placeholder="Tell us what you're looking for..."></textarea>
+          <textarea id="message" name="message" required maxlength="5000" placeholder="Tell us what you're looking for..."></textarea>
         </div>
         <div class="form-submit">
           <button type="submit" class="submit-btn">Send Message</button>
