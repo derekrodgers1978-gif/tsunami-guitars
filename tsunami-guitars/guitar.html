@@ -237,8 +237,8 @@
       return '/' + value.split('/').filter(Boolean).join('/') + '?v=' + assetVersion;
     };
 
-    fetch('/guitars.json?v=' + assetVersion)
-      .then(r => r.json())
+    fetch('/guitars.json', { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('Inventory request failed'); return r.json(); })
       .then(data => {
         const guitar = data.guitars.find(g => g.id === guitarId);
         if (!guitar) { showError('Guitar not found.'); return; }
